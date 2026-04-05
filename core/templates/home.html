@@ -1,0 +1,1254 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LibreNMS Devices Dashboard</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        .zero-metrics-row {
+            background-color: #fee2e2 !important;
+            border-left: 4px solid #dc2626;
+        }
+        .zero-metrics-row:hover {
+            background-color: #fecaca !important;
+        }
+
+        /* Header & Logout Styles */
+        .top-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            gap: 20px;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            background: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .username-display {
+            font-size: 14px;
+            color: #374151;
+            font-weight: 600;
+        }
+
+        .username-display span {
+            color: #6b7280;
+            font-weight: 400;
+        }
+
+        .logout-btn {
+            background: #ef4444;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .logout-btn:hover {
+            background: #dc2626;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+        }
+
+        .logout-btn:active {
+            transform: translateY(0);
+        }
+
+        .title-section {
+            flex: 1;
+        }
+
+        /* Tab Styles */
+        .tabs-container {
+            background: white;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08), 0 2px 8px rgba(0, 0, 0, 0.04);
+            margin-bottom: 20px;
+            border: 1px solid rgba(226, 232, 240, 0.8);
+        }
+
+        .tabs-header {
+            display: flex;
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            border-bottom: 1px solid #e2e8f0;
+            padding: 8px;
+            gap: 8px;
+        }
+
+        .tab-button {
+            flex: 1;
+            padding: 14px 24px;
+            background: transparent;
+            border: none;
+            font-size: 15px;
+            font-weight: 600;
+            color: #64748b;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            font-family: 'Inter', sans-serif;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .tab-button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(147, 51, 234, 0.1) 100%);
+            opacity: 0;
+            transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 0;
+        }
+
+        .tab-button:hover::before {
+            opacity: 1;
+        }
+
+        .tab-button:hover {
+            color: #3b82f6;
+            transform: translateY(-2px);
+        }
+
+        .tab-button.active {
+            color: white;
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3), 0 2px 6px rgba(139, 92, 246, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .tab-button.active::before {
+            opacity: 0;
+        }
+
+        .tab-button.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 3px;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 3px 3px 0 0;
+        }
+
+        .tab-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .tab-button:disabled:hover {
+            transform: none;
+        }
+
+        .tab-content {
+            display: none;
+            padding: 28px;
+            animation: fadeInSlide 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeInSlide {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* User Management Styles */
+        .user-management-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Tab Search Bar */
+        .tab-search-container {
+            margin-bottom: 24px;
+            position: relative;
+        }
+
+        .tab-search-input {
+            width: 100%;
+            padding: 16px 20px 16px 52px;
+            font-size: 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+        }
+
+        .tab-search-input:hover {
+            border-color: #cbd5e1;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+        }
+
+        .tab-search-input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            background: white;
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1), 0 8px 16px rgba(59, 130, 246, 0.08);
+            transform: translateY(-1px);
+        }
+
+        .tab-search-input::placeholder {
+            color: #94a3b8;
+            transition: color 0.3s;
+        }
+
+        .tab-search-input:focus::placeholder {
+            color: #cbd5e1;
+        }
+
+        .tab-search-icon {
+            position: absolute;
+            left: 18px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #94a3b8;
+            font-size: 20px;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            pointer-events: none;
+        }
+
+        .tab-search-input:focus ~ .tab-search-icon,
+        .tab-search-input:not(:placeholder-shown) ~ .tab-search-icon {
+            color: #3b82f6;
+            transform: translateY(-50%) scale(1.1);
+        }
+
+        /* Search input animation */
+        @keyframes searchPulse {
+            0%, 100% {
+                box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.4);
+            }
+            50% {
+                box-shadow: 0 0 0 8px rgba(59, 130, 246, 0);
+            }
+        }
+
+        .tab-search-input:focus {
+            animation: searchPulse 2s infinite;
+        }
+
+        /* Create User Button */
+        .create-user-btn {
+            width: 100%;
+            padding: 14px;
+            background: #10b981;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: 'Inter', sans-serif;
+            margin-top: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .create-user-btn:hover {
+            background: #059669;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+        }
+
+        .create-user-btn:active {
+            transform: translateY(0);
+        }
+
+        /* User Form Toggle */
+        .user-form-container.hidden {
+            display: none;
+        }
+
+        @media (max-width: 1024px) {
+            .user-management-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .user-form-container {
+            background: #f9fafb;
+            padding: 32px;
+            border-radius: 12px;
+            border: 2px solid #e5e7eb;
+            height: fit-content;
+        }
+
+        .user-list-container {
+            background: #f9fafb;
+            padding: 32px;
+            border-radius: 12px;
+            border: 2px solid #e5e7eb;
+        }
+
+        .form-title {
+            font-size: 24px;
+            font-weight: 700;
+            color: #1f2937;
+            margin-bottom: 24px;
+            text-align: center;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 8px;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px 16px;
+            font-size: 15px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            transition: all 0.3s;
+            font-family: 'Inter', sans-serif;
+            background: white;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+        }
+
+        .form-group select {
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+            background-position: right 12px center;
+            background-repeat: no-repeat;
+            background-size: 20px;
+            padding-right: 40px;
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 14px;
+            background: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 8px;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .submit-btn:hover {
+            background: #2563eb;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(59, 130, 246, 0.3);
+        }
+
+        .submit-btn:active {
+            transform: translateY(0);
+        }
+
+        .required {
+            color: #dc2626;
+        }
+
+        /* User List Table Styles */
+        
+        /* Beautiful User List Heading */
+        .user-list-heading {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 24px 32px;
+            margin: -28px -28px 24px -28px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            border-radius: 16px 16px 0 0;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3), 
+                        0 4px 12px rgba(118, 75, 162, 0.2);
+            position: relative;
+            overflow: hidden;
+            animation: gradientShift 8s ease infinite;
+        }
+
+        @keyframes gradientShift {
+            0%, 100% {
+                background-position: 0% 50%;
+            }
+            50% {
+                background-position: 100% 50%;
+            }
+        }
+
+        .user-list-heading::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, 
+                rgba(255, 255, 255, 0.1) 0%, 
+                transparent 50%, 
+                rgba(255, 255, 255, 0.05) 100%);
+            pointer-events: none;
+        }
+
+        .user-list-heading::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -20%;
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.15) 0%, transparent 70%);
+            border-radius: 50%;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% {
+                transform: translate(0, 0) scale(1);
+            }
+            50% {
+                transform: translate(-30px, -30px) scale(1.1);
+            }
+        }
+
+        .heading-icon {
+            font-size: 36px;
+            filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.2));
+            animation: bounce 2s ease-in-out infinite;
+            z-index: 1;
+        }
+
+        @keyframes bounce {
+            0%, 100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-8px);
+            }
+        }
+
+        .heading-text {
+            font-size: 28px;
+            font-weight: 700;
+            color: white;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.2), 
+                         0 4px 16px rgba(0, 0, 0, 0.15);
+            letter-spacing: 0.5px;
+            z-index: 1;
+            flex: 1;
+        }
+
+        .heading-badge {
+            background: rgba(255, 255, 255, 0.25);
+            backdrop-filter: blur(10px);
+            color: white;
+            padding: 8px 20px;
+            border-radius: 50px;
+            font-size: 16px;
+            font-weight: 700;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15),
+                        inset 0 1px 2px rgba(255, 255, 255, 0.3);
+            z-index: 1;
+            transition: all 0.3s ease;
+        }
+
+        .heading-badge:hover {
+            transform: scale(1.05);
+            background: rgba(255, 255, 255, 0.35);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+        }
+
+        .user-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .user-table thead {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .user-table th {
+            padding: 14px 16px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .user-table td {
+            padding: 14px 16px;
+            border-bottom: 1px solid #e5e7eb;
+            font-size: 14px;
+        }
+
+        .user-table tbody tr:hover {
+            background: #f9fafb;
+        }
+
+        .user-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .edit-btn {
+            background: #10b981;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .edit-btn:hover {
+            background: #059669;
+            transform: translateY(-1px);
+        }
+
+        .delete-btn {
+            background: #ef4444;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: 'Inter', sans-serif;
+            margin-left: 8px;
+        }
+
+        .delete-btn:hover {
+            background: #dc2626;
+            transform: translateY(-1px);
+        }
+
+        .user-type-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge-admin {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .badge-user {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .password-display {
+            font-family: monospace;
+            background: #f3f4f6;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+
+        .no-access-message {
+            text-align: center;
+            padding: 60px 20px;
+            color: #6b7280;
+        }
+
+        .no-access-message h2 {
+            font-size: 24px;
+            margin-bottom: 12px;
+            color: #374151;
+        }
+
+        /* Messages */
+        .messages {
+            margin-bottom: 20px;
+        }
+
+        .alert {
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            font-size: 14px;
+        }
+
+        .alert-success {
+            background: #d1fae5;
+            color: #065f46;
+            border-left: 4px solid #10b981;
+        }
+
+        .alert-error {
+            background: #fee2e2;
+            color: #991b1b;
+            border-left: 4px solid #dc2626;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            animation: fadeIn 0.3s;
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 10% auto;
+            padding: 32px;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: slideUp 0.3s;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-header {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 24px;
+            color: #1f2937;
+        }
+
+        .close {
+            color: #9ca3af;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            line-height: 20px;
+        }
+
+        .close:hover {
+            color: #374151;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        .cancel-btn {
+            flex: 1;
+            padding: 12px;
+            background: #e5e7eb;
+            color: #374151;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .cancel-btn:hover {
+            background: #d1d5db;
+        }
+
+        .update-btn {
+            flex: 1;
+            padding: 12px;
+            background: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .update-btn:hover {
+            background: #2563eb;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Top Header with Title, Search, and Logout -->
+        <div class="top-header">
+            <div class="title-section">
+                <h1 style="margin: 0;">
+                    📊 LibreNMS Devices Dashboard 
+                    <span class="badge">🟢 Real-time API Data</span>
+                </h1>
+            </div>
+
+            <div class="user-info">
+                <span class="username-display">
+                    <span>👤</span> {{ user.username }}
+                </span>
+                <form method="POST" action="{% url 'logout' %}" style="margin: 0;">
+                    {% csrf_token %}
+                    <button type="submit" class="logout-btn">
+                        🚪 Logout
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Messages -->
+        {% if messages %}
+        <div class="messages">
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }}">
+                {% if message.tags == 'success' %}✓{% else %}❌{% endif %} {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        
+        <!-- Tabs Container -->
+        <div class="tabs-container">
+            <div class="tabs-header">
+                <button class="tab-button active" onclick="openTab(event, 'devices')">
+                    🖥️ Devices
+                </button>
+
+		{% if user.is_staff %}
+                <button class="tab-button" onclick="openTab(event, 'users')" {% if not user.is_staff %}disabled title="Admin access only"{% endif %}>
+                    👥 User Management
+                </button>
+		{% endif %}
+            </div>
+
+            <!-- Devices Tab Content -->
+            <div id="devices" class="tab-content active">
+                <!-- Search Bar for Devices -->
+                <div class="tab-search-container">
+                    <input 
+                        type="text" 
+                        id="devicesSearchInput" 
+                        class="tab-search-input" 
+                        placeholder="Search devices by hostname, IP, OS, status..."
+                    >
+                    <span class="tab-search-icon">🔍</span>
+                </div>
+
+                {% if error %}
+                <div class="error">❌ <strong>Error:</strong> {{ error }}</div>
+                {% endif %}
+                
+                {% if api_error %}
+                <div class="warning">⚠️ <strong>API Error:</strong> {{ api_error }} - Showing data from database</div>
+                {% endif %}
+                
+                <table>
+                    <thead>
+                        <tr>
+                            <th>S.No</th>
+                            <th>Hostname</th>
+                            <th>IP Address</th>
+                            <th>OS</th>
+                            <th>Status</th>
+                            <th>Uptime (Runtime)</th>
+                            <th>Last Polled</th>
+                            <th>Poll Time</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for device in devices %}
+                        <tr {% if device.has_zero_metrics %}class="zero-metrics-row clickable-row"{% else %}class="clickable-row"{% endif %}
+                            data-href="{% url 'device_metrics' device.device_id %}">
+                            <td><strong>{{ forloop.counter }}</strong></td>
+                            <td>{{ device.hostname }}</td>
+                            <td>{{ device.ip }}</td>
+                            <td>{{ device.os|default:"Unknown" }}</td>
+                            <td>
+                                <span class="{% if device.status %}status-up{% else %}status-down{% endif %}">
+                                    {% if device.status %}🟢 UP{% else %}🔴 DOWN{% endif %}
+                                </span>
+                            </td>
+                            <td>
+                                {% if device.uptime_days is not None %}
+                                    <strong>{{ device.uptime_days }}</strong> days <strong>{{ device.uptime_hours }}</strong> hours
+                                {% else %}
+                                    Unknown
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if device.last_polled %}
+                                    {{ device.last_polled }}
+                                {% else %}
+                                    N/A
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if device.last_polled_timetaken %}
+                                    {{ device.last_polled_timetaken }}s
+                                {% else %}
+                                    N/A
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="9" class="text-center" style="color: #9ca3af; padding: 30px;">
+                                <strong>No devices found</strong>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- User Management Tab Content -->
+            <div id="users" class="tab-content">
+                {% if user.is_staff %}
+                
+                <!-- User List -->
+                <div class="user-list-container">
+                    <h2 class="user-list-heading">
+                        <span class="heading-icon">👥</span>
+                        <span class="heading-text">User List</span>
+                    </h2>
+
+                    <!-- Search Bar for Users -->
+                    <div class="tab-search-container">
+                        <input 
+                            type="text" 
+                            id="usersSearchInput" 
+                            class="tab-search-input" 
+                            placeholder="Search users by username or type..."
+                        >
+                        <span class="tab-search-icon">🔍</span>
+                    </div>
+
+                    <table class="user-table">
+                        <thead>
+                            <tr>
+                                <th>Username</th>
+                                <th>Password</th>
+                                <th>User Type</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="userTableBody">
+                                {% for app_user in user_list %}
+                                <tr>
+                                    <td><strong>{{ app_user.username }}</strong></td>
+                                    <td><span class="password-display">{{ app_user.password_display }}</span></td>
+                                    <td>
+                                        {% if app_user.is_staff %}
+                                        <span class="user-type-badge badge-admin">🛡️ Admin</span>
+                                       {% else %}
+                                        <span class="user-type-badge badge-user">👤 User</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <button class="edit-btn" onclick="openEditModal({{ app_user.id }}, '{{ app_user.username }}', '{{ app_user.is_staff|yesno:'admin,user' }}')">
+                                            ✏️ Edit
+                                        </button>
+                                        {% if app_user.username != user.username %}
+                                        <button class="delete-btn" onclick="deleteUser({{ app_user.id }}, '{{ app_user.username }}')">
+                                            🗑️ Delete
+                                        </button>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" style="text-align: center; padding: 30px; color: #9ca3af;">
+                                        No users found
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+
+                        <!-- Create User Button -->
+                        <button type="button" class="create-user-btn" id="toggleUserFormBtn" onclick="toggleUserForm()">
+                            ➕ Create New User
+                        </button>
+			</div>
+
+                    <!-- Create User Form (Initially Hidden) -->
+                    <div class="user-form-container hidden" id="userFormContainer">
+                        <h2 class="form-title">👤 Create New User</h2>
+                        
+                        <form method="POST" action="{% url 'create_user' %}" id="userForm">
+                            {% csrf_token %}
+                            
+                            <div class="form-group">
+                                <label for="username">
+                                    Username <span class="required">*</span>
+                                </label>
+                                <input 
+                                    type="text" 
+                                    id="username" 
+                                    name="username" 
+                                    placeholder="Enter username"
+                                    required
+                                    minlength="3"
+                                >
+                            </div>
+
+                            <div class="form-group">
+                                <label for="password">
+                                    Password <span class="required">*</span>
+                                </label>
+                                <input 
+                                    type="password" 
+                                    id="password" 
+                                    name="password" 
+                                    placeholder="Enter password"
+                                    required
+                                    minlength="6"
+                                >
+                            </div>
+
+                            <div class="form-group">
+                                <label for="email">
+                                    Email Address <span class="required">*</span>
+                                </label>
+                                <input 
+                                    type="email" 
+                                    id="email" 
+                                    name="email" 
+                                    placeholder="Enter email address"
+                                    required
+                                >
+                            </div>
+
+                            <div class="form-group">
+                                <label for="user_type">
+                                    User Type <span class="required">*</span>
+                                </label>
+                                <select id="user_type" name="user_type" required>
+                                    <option value="">Select user type</option>
+                                    <option value="user">👤 User</option>
+                                    <option value="admin">🛡️ Admin</option>
+                                </select>
+                            </div>
+
+                            <button type="submit" class="submit-btn">
+                                ✓ Create User
+                            </button>
+                        </form>
+                    </div>
+
+                {% else %}
+                <div class="no-access-message">
+                    <h2>🔒 Access Restricted</h2>
+                    <p>Only administrators can access the User Management section.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit User Modal -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeEditModal()">&times;</span>
+            <h2 class="modal-header">✏️ Edit User</h2>
+            
+            <form method="POST" action="{% url 'edit_user' %}" id="editForm">
+                {% csrf_token %}
+                <input type="hidden" id="edit_user_id" name="user_id">
+                
+                <div class="form-group">
+                    <label for="edit_username">Username</label>
+                    <input type="text" id="edit_username" name="username" required readonly style="background: #f3f4f6;">
+                </div>
+
+                <div class="form-group">
+                    <label for="edit_password">New Password (leave blank to keep current)</label>
+                    <input type="password" id="edit_password" name="password" placeholder="Enter new password">
+                </div>
+
+                <div class="form-group">
+                    <label for="edit_user_type">User Type</label>
+                    <select id="edit_user_type" name="user_type" required>
+                        <option value="user">👤 User</option>
+                        <option value="admin">🛡️ Admin</option>
+                    </select>
+                </div>
+
+                <div class="btn-group">
+                    <button type="button" class="cancel-btn" onclick="closeEditModal()">Cancel</button>
+                    <button type="submit" class="update-btn">Update User</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Sort users - Admins first, then regular users
+        function sortUsersByType() {
+            const tbody = document.getElementById('userTableBody');
+            if (!tbody) return;
+            
+            const rows = Array.from(tbody.querySelectorAll('tr'));
+            
+            // Separate admin and user rows
+            const adminRows = [];
+            const userRows = [];
+            
+            rows.forEach(row => {
+                const userTypeBadge = row.querySelector('.user-type-badge');
+                if (userTypeBadge && userTypeBadge.textContent.includes('Admin')) {
+                    adminRows.push(row);
+                } else if (row.cells.length > 1) { // Skip empty state rows
+                    userRows.push(row);
+                }
+            });
+            
+            // Clear tbody
+            tbody.innerHTML = '';
+            
+            // Add admins first, then users
+            adminRows.forEach(row => tbody.appendChild(row));
+            userRows.forEach(row => tbody.appendChild(row));
+        }
+        
+        // Sort on page load
+        document.addEventListener('DOMContentLoaded', sortUsersByType);
+        
+        // Tab switching functionality
+        function openTab(evt, tabName) {
+            const tabContents = document.getElementsByClassName('tab-content');
+            for (let i = 0; i < tabContents.length; i++) {
+                tabContents[i].classList.remove('active');
+            }
+
+            const tabButtons = document.getElementsByClassName('tab-button');
+            for (let i = 0; i < tabButtons.length; i++) {
+                tabButtons[i].classList.remove('active');
+            }
+
+            document.getElementById(tabName).classList.add('active');
+            evt.currentTarget.classList.add('active');
+        }
+
+        // ======================
+        // Search Functionality
+        // ======================
+
+        // Devices Tab Search
+        const devicesSearchInput = document.getElementById('devicesSearchInput');
+        if (devicesSearchInput) {
+            devicesSearchInput.addEventListener('keyup', function() {
+                const searchValue = this.value.toLowerCase();
+                const devicesTable = document.querySelector('#devices tbody');
+                const tableRows = devicesTable.querySelectorAll('tr');
+                
+                tableRows.forEach(row => {
+                    if (row.cells.length === 1) return; // Skip empty state rows
+                    
+                    const rowText = row.textContent.toLowerCase();
+                    row.style.display = rowText.includes(searchValue) ? '' : 'none';
+                });
+            });
+        }
+
+        // Users Tab Search
+        const usersSearchInput = document.getElementById('usersSearchInput');
+        if (usersSearchInput) {
+            usersSearchInput.addEventListener('keyup', function() {
+                const searchValue = this.value.toLowerCase();
+                const usersTable = document.querySelector('#userTableBody');
+                const tableRows = usersTable.querySelectorAll('tr');
+                
+                tableRows.forEach(row => {
+                    if (row.cells.length === 1) return; // Skip empty state rows
+                    
+                    const rowText = row.textContent.toLowerCase();
+                    row.style.display = rowText.includes(searchValue) ? '' : 'none';
+                });
+            });
+        }
+
+        // ======================
+        // User Form Toggle
+        // ======================
+
+        function toggleUserForm() {
+            const formContainer = document.getElementById('userFormContainer');
+            const toggleBtn = document.getElementById('toggleUserFormBtn');
+            
+            if (formContainer.classList.contains('hidden')) {
+                formContainer.classList.remove('hidden');
+                toggleBtn.textContent = '✖ Cancel';
+                toggleBtn.style.background = '#ef4444';
+                
+                // Smooth scroll to form
+                setTimeout(() => {
+                    formContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }, 100);
+            } else {
+                formContainer.classList.add('hidden');
+                toggleBtn.textContent = '➕ Create New User';
+                toggleBtn.style.background = '#10b981';
+                
+                // Clear form
+                document.getElementById('userForm').reset();
+            }
+        }
+
+        // Clickable rows
+        document.querySelectorAll('.clickable-row').forEach(row => {
+            row.addEventListener('click', function () {
+                window.location.href = this.dataset.href;
+            });
+        });
+
+        // Form validation
+        document.getElementById('userForm').addEventListener('submit', function(e) {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const email = document.getElementById('email').value;
+            const userType = document.getElementById('user_type').value;
+
+            if (username.length < 3) {
+                e.preventDefault();
+                alert('Username must be at least 3 characters long');
+                return;
+            }
+
+            if (password.length < 6) {
+                e.preventDefault();
+                alert('Password must be at least 6 characters long');
+                return;
+            }
+
+            if (!email || !email.includes('@')) {
+                e.preventDefault();
+                alert('Please enter a valid email address');
+                return;
+            }
+
+            if (!userType) {
+                e.preventDefault();
+                alert('Please select a user type');
+                return;
+            }
+        });
+
+        // Edit Modal Functions
+        function openEditModal(userId, username, userType) {
+            document.getElementById('edit_user_id').value = userId;
+            document.getElementById('edit_username').value = username;
+            document.getElementById('edit_user_type').value = userType;
+            document.getElementById('edit_password').value = '';
+            document.getElementById('editModal').style.display = 'block';
+        }
+
+        function closeEditModal() {
+            document.getElementById('editModal').style.display = 'none';
+        }
+
+        // Delete User Function
+        function deleteUser(userId, username) {
+            if (confirm(`Are you sure you want to delete user "${username}"?`)) {
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = '{% url "delete_user" %}';
+                
+                const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+                form.innerHTML = `
+                    <input type="hidden" name="csrfmiddlewaretoken" value="${csrfToken}">
+                    <input type="hidden" name="user_id" value="${userId}">
+                `;
+                
+                document.body.appendChild(form);
+                form.submit();
+            }
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('editModal');
+            if (event.target == modal) {
+                closeEditModal();
+            }
+        }
+
+        // Auto-hide messages after 5 seconds
+        setTimeout(function() {
+            const messages = document.querySelector('.messages');
+            if (messages) {
+                messages.style.transition = 'opacity 0.5s';
+                messages.style.opacity = '0';
+                setTimeout(() => messages.remove(), 500);
+            }
+        }, 5000);
+    </script>
+</body>
+</html>

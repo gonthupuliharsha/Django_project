@@ -1,0 +1,74 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LibreNMS Devices - API Data</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <h1>
+            📡 LibreNMS Devices 
+            <span class="badge">🔄 Data from API</span>
+        </h1>
+        
+        <div class="info">
+            <strong>ℹ️ Note:</strong> This page fetches data directly from LibreNMS API in real-time
+        </div>
+        
+        {% if error %}
+        <div class="error">❌ <strong>Error:</strong> {{ error }}</div>
+        {% else %}
+        
+        <table>
+            <thead>
+                <tr>
+                    <th>Device ID</th>
+                    <th>Hostname</th>
+                    <th>IP Address</th>
+                    <th>OS</th>
+                    <th>Status</th>
+                    <th>Uptime (Runtime)</th>
+                    <th>Last Polled</th>
+                    <th>Poll Time</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for device in devices %}
+                <tr>
+                    <td><strong>{{ device.device_id }}</strong></td>
+                    <td>{{ device.hostname }}</td>
+                    <td>{{ device.ip }}</td>
+                    <td>{{ device.os|default:"Unknown" }}</td>
+                    <td>
+                        <span class="{% if device.status %}status-up{% else %}status-down{% endif %}">
+                            {% if device.status %}🟢 UP{% else %}🔴 DOWN{% endif %}
+                        </span>
+                    </td>
+                    <td>
+                        <strong>{{ device.uptime_days }}</strong> days <strong>{{ device.uptime_hours }}</strong> hours
+                    </td>
+                    <td>{{ device.last_polled }}</td>
+                    <td>{{ device.last_polled_timetaken }}s</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" class="text-center" style="color: #9ca3af; padding: 30px;">
+                        <strong>No devices found</strong>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        
+        <p class="mt-20">
+            <a href="{% url 'home' %}" class="btn">← View Database Version</a>
+        </p>
+        
+        {% endif %}
+    </div>
+</body>
+</html>
